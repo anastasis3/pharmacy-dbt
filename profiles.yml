@@ -1,0 +1,7 @@
+pharmacy_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: pharmacy.duckdb
+      threads: 4

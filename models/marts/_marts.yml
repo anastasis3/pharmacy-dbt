@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: Customer dimension. Grain - one row per customer. Contains no raw PII (email reduced to its domain).
+    columns:
+      - name: customer_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+
+  - name: dim_products
+    description: Product dimension. Grain - one row per product.
+    columns:
+      - name: product_key
+        description: Surrogate key (md5 of the product name).
+        data_tests: [unique, not_null]
+      - name: top_category_name
+        description: Parent category, or the category itself if it is top-level.
+        data_tests: [not_null]
+
+  - name: dim_date
+    description: Calendar dimension. Grain - one row per day.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: fct_order_lines
+    description: Sales fact. Grain - one row per order line.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: ['order_id', 'line_number']
+    columns:
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: product_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: line_amount
+        description: quantity * unit_price.
+        data_tests: [not_null]
+
+  - name: fct_reviews
+    description: Review fact. Grain - one row per review.
+    columns:
+      - name: review_id
+        data_tests: [unique, not_null]
+      - name: product_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+
+  - name: rpt_monthly_sales
+    description: Monthly revenue, units and orders per top-level category, used for BI reporting.
+    columns:
+      - name: revenue
+        data_tests: [not_null]

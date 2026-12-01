@@ -1,0 +1,29 @@
+version: 2
+
+seeds:
+  - name: raw_users
+    description: Users exported from the OLTP database (semicolon-delimited). Contains PII and password hashes.
+    config:
+      delimiter: ";"
+      column_types: {phone: varchar}
+  - name: raw_doctors
+    description: Doctors exported from the OLTP database (semicolon-delimited).
+    config:
+      delimiter: ";"
+      column_types: {phone: varchar}
+  - name: raw_products
+    description: Medicine catalogue with category names (semicolon-delimited).
+    config:
+      delimiter: ";"
+  - name: raw_categories
+    description: Medicine categories; parent_category is a category name, empty for top-level categories.
+  - name: raw_order_lines
+    description: Order export with one row per order line; order header fields repeat on every line. Dates use M/D/YYYY H:MM.
+    config:
+      column_types: {order_date: varchar}
+  - name: raw_reviews
+    description: Product reviews that reference medicines by name, not by id.
+  - name: legacy_medicine_id_map
+    description: >
+      Maps medicine ids used in the order export (7, 8, 9 come from a re-run SERIAL sequence in the source database)
+      to product names. Matched by name and list price.

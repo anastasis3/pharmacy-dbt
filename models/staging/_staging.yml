@@ -1,0 +1,103 @@
+version: 2
+
+models:
+  - name: stg_users
+    description: Cleaned users. Password hashes and phone numbers are removed at this layer.
+    columns:
+      - name: user_id
+        description: Primary key of the user.
+        data_tests: [unique, not_null]
+      - name: email
+        description: Lower-cased email address (PII, not exposed in marts).
+        data_tests: [unique, not_null]
+      - name: role
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['user', 'admin', 'pharmacist']
+
+  - name: stg_doctors
+    description: Cleaned doctors keyed by license number.
+    columns:
+      - name: license_number
+        data_tests: [unique, not_null]
+
+  - name: stg_categories
+    description: Cleaned categories with the parent category name.
+    columns:
+      - name: category_name
+        data_tests: [unique, not_null]
+      - name: parent_category_name
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_categories')
+                field: category_name
+
+  - name: stg_products
+    description: Cleaned products with a surrogate key built from the product name.
+    columns:
+      - name: product_key
+        data_tests: [unique, not_null]
+      - name: category_name
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_categories')
+                field: category_name
+      - name: list_price
+        data_tests: [not_null]
+
+  - name: stg_order_lines
+    description: One row per order line, with legacy medicine ids mapped to product keys.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: ['order_id', 'line_number']
+    columns:
+      - name: product_key
+        description: Must exist in products; a missing value means an unmapped legacy medicine id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_key
+      - name: quantity
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 1
+                max_value: 1000
+
+  - name: stg_orders
+    description: One row per order, deduplicated from the line-level export with ROW_NUMBER.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+
+  - name: stg_reviews
+    description: One row per review; products are matched by name.
+    columns:
+      - name: review_id
+        data_tests: [unique, not_null]
+      - name: product_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_key
+      - name: rating
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 1
+                max_value: 5

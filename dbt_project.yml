@@ -1,0 +1,25 @@
+name: pharmacy_dbt
+version: "1.0.0"
+config-version: 2
+profile: pharmacy_dbt
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+seeds:
+  pharmacy_dbt:
+    +schema: raw
+
+models:
+  pharmacy_dbt:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
